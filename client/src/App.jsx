@@ -1,10 +1,28 @@
-import React from 'react';
+import { BrowserRouter, Routes, Route } from "react-router-dom";
 
-const App = () => {
+import Navbar from "./pages/Navbar";
+import Home from "./pages/Home";
+import Login from "./pages/Login";
+import Register from "./pages/Register";
+
+function HomeLayout() {
   return (
-    <div>
-      this is the AI Phishing Detection Platform
-    </div>
+    <>
+      <Navbar />
+      <Home />
+    </>
+  );
+}
+
+function App() {
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route path="/" element={<HomeLayout />} />
+        <Route path="/login" element={<Login />} />
+        <Route path="/register" element={<Register />} />
+      </Routes>
+    </BrowserRouter>
   );
 }
 
