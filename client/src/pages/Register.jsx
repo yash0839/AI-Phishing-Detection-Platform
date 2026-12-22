@@ -1,31 +1,51 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import {
   ShieldCheck,
   User,
   Mail,
   LockKeyhole,
-  Eye,
-  EyeOff,
 } from "lucide-react";
+import { registerUser } from "../services/authService";
 
 function Register() {
-  const [showPassword, setShowPassword] = useState(false);
+  const navigate = useNavigate();
+
   const [form, setForm] = useState({
     name: "",
     email: "",
     password: "",
   });
 
-  const handleSubmit = (e) => {
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    setError("");
 
     if (form.password.length < 8) {
-      alert("Password must contain at least 8 characters.");
+      setError("Password must contain at least 8 characters.");
       return;
     }
 
-    alert("Registration UI is ready. Backend registration will be connected later.");
+    try {
+      setLoading(true);
+
+      const result = await registerUser(form);
+
+      localStorage.setItem("token", result.token);
+      localStorage.setItem("user", JSON.stringify(result.user));
+
+      navigate("/dashboard");
+    } catch (err) {
+      setError(
+        err.response?.data?.message ||
+        "Registration failed. Please try again."
+      );
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -45,28 +65,35 @@ function Register() {
           Start improving your online security awareness.
         </p>
 
+        {error && (
+          <p className="mt-5 rounded-lg bg-red-500/10 p-3 text-sm text-red-400">
+            {error}
+          </p>
+        )}
+
         <form onSubmit={handleSubmit} className="mt-8 space-y-5">
           <div>
-            <label className="mb-2 block text-sm font-medium text-slate-300">
+            <label className="mb-2 block text-sm text-slate-300">
               Full name
             </label>
             <div className="flex items-center gap-3 rounded-xl border border-slate-700 bg-slate-950 px-4">
               <User size={19} className="text-slate-500" />
               <input
-                type="text"
                 required
+                minLength={2}
+                maxLength={100}
                 placeholder="Your name"
                 value={form.name}
                 onChange={(e) =>
                   setForm({ ...form, name: e.target.value })
                 }
-                className="w-full bg-transparent py-3.5 text-white outline-none placeholder:text-slate-600"
+                className="w-full bg-transparent py-3.5 text-white outline-none"
               />
             </div>
           </div>
 
           <div>
-            <label className="mb-2 block text-sm font-medium text-slate-300">
+            <label className="mb-2 block text-sm text-slate-300">
               Email address
             </label>
             <div className="flex items-center gap-3 rounded-xl border border-slate-700 bg-slate-950 px-4">
@@ -79,60 +106,47 @@ function Register() {
                 onChange={(e) =>
                   setForm({ ...form, email: e.target.value })
                 }
-                className="w-full bg-transparent py-3.5 text-white outline-none placeholder:text-slate-600"
+                className="w-full bg-transparent py-3.5 text-white outline-none"
               />
             </div>
           </div>
 
           <div>
-            <label className="mb-2 block text-sm font-medium text-slate-300">
+            <label className="mb-2 block text-sm text-slate-300">
               Password
             </label>
             <div className="flex items-center gap-3 rounded-xl border border-slate-700 bg-slate-950 px-4">
               <LockKeyhole size={19} className="text-slate-500" />
               <input
-                type={showPassword ? "text" : "password"}
+                type="password"
                 required
                 minLength={8}
+                maxLength={72}
                 placeholder="Minimum 8 characters"
                 value={form.password}
                 onChange={(e) =>
                   setForm({ ...form, password: e.target.value })
                 }
-                className="w-full bg-transparent py-3.5 text-white outline-none placeholder:text-slate-600"
+                className="w-full bg-transparent py-3.5 text-white outline-none"
               />
-              <button
-                type="button"
-                onClick={() => setShowPassword(!showPassword)}
-                className="text-slate-400 hover:text-white"
-                aria-label="Toggle password visibility"
-              >
-                {showPassword ? <EyeOff size={19} /> : <Eye size={19} />}
-              </button>
             </div>
           </div>
 
           <button
             type="submit"
-            className="w-full rounded-xl bg-cyan-400 py-3.5 font-bold text-slate-950 transition hover:bg-cyan-300"
+            disabled={loading}
+            className="w-full rounded-xl bg-cyan-400 py-3.5 font-bold text-slate-950 hover:bg-cyan-300 disabled:opacity-60"
           >
-            Create Account
+            {loading ? "Creating account..." : "Create Account"}
           </button>
         </form>
 
         <p className="mt-7 text-center text-sm text-slate-400">
           Already have an account?{" "}
-          <Link to="/login" className="font-semibold text-cyan-400 hover:text-cyan-300">
+          <Link to="/login" className="font-semibold text-cyan-400">
             Sign in
           </Link>
         </p>
-
-        <Link
-          to="/"
-          className="mt-5 block text-center text-sm text-slate-500 hover:text-cyan-400"
-        >
-          ← Back to Home
-        </Link>
       </div>
     </div>
   );

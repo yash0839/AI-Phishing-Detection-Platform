@@ -4,6 +4,7 @@ import Navbar from "./pages/Navbar";
 import Home from "./pages/Home";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
+import Dashboard from "./pages/Dashboard";
 
 function HomeLayout() {
   return (
@@ -21,6 +22,7 @@ function App() {
         <Route path="/" element={<HomeLayout />} />
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
+        <Route path="/dashboard" element={<Dashboard />} />
       </Routes>
     </BrowserRouter>
   );

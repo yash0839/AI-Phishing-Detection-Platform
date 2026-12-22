@@ -1,14 +1,44 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
-import { ShieldCheck, Mail, LockKeyhole, Eye, EyeOff } from "lucide-react";
+import { Link, useNavigate } from "react-router-dom";
+import {
+  ShieldCheck,
+  Mail,
+  LockKeyhole,
+} from "lucide-react";
+import { loginUser } from "../services/authService";
 
 function Login() {
-  const [showPassword, setShowPassword] = useState(false);
-  const [form, setForm] = useState({ email: "", password: "" });
+  const navigate = useNavigate();
 
-  const handleSubmit = (e) => {
+  const [form, setForm] = useState({
+    email: "",
+    password: "",
+  });
+
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    alert("Login UI is ready. Backend authentication will be connected later.");
+    setError("");
+
+    try {
+      setLoading(true);
+
+      const result = await loginUser(form);
+
+      localStorage.setItem("token", result.token);
+      localStorage.setItem("user", JSON.stringify(result.user));
+
+      navigate("/dashboard");
+    } catch (err) {
+      setError(
+        err.response?.data?.message ||
+        "Login failed. Please check your details."
+      );
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -28,9 +58,15 @@ function Login() {
           Sign in to access your security dashboard.
         </p>
 
+        {error && (
+          <p className="mt-5 rounded-lg bg-red-500/10 p-3 text-sm text-red-400">
+            {error}
+          </p>
+        )}
+
         <form onSubmit={handleSubmit} className="mt-8 space-y-5">
           <div>
-            <label className="mb-2 block text-sm font-medium text-slate-300">
+            <label className="mb-2 block text-sm text-slate-300">
               Email address
             </label>
             <div className="flex items-center gap-3 rounded-xl border border-slate-700 bg-slate-950 px-4">
@@ -43,59 +79,45 @@ function Login() {
                 onChange={(e) =>
                   setForm({ ...form, email: e.target.value })
                 }
-                className="w-full bg-transparent py-3.5 text-white outline-none placeholder:text-slate-600"
+                className="w-full bg-transparent py-3.5 text-white outline-none"
               />
             </div>
           </div>
 
           <div>
-            <label className="mb-2 block text-sm font-medium text-slate-300">
+            <label className="mb-2 block text-sm text-slate-300">
               Password
             </label>
             <div className="flex items-center gap-3 rounded-xl border border-slate-700 bg-slate-950 px-4">
               <LockKeyhole size={19} className="text-slate-500" />
               <input
-                type={showPassword ? "text" : "password"}
+                type="password"
                 required
                 placeholder="Enter your password"
                 value={form.password}
                 onChange={(e) =>
                   setForm({ ...form, password: e.target.value })
                 }
-                className="w-full bg-transparent py-3.5 text-white outline-none placeholder:text-slate-600"
+                className="w-full bg-transparent py-3.5 text-white outline-none"
               />
-              <button
-                type="button"
-                onClick={() => setShowPassword(!showPassword)}
-                className="text-slate-400 hover:text-white"
-                aria-label="Toggle password visibility"
-              >
-                {showPassword ? <EyeOff size={19} /> : <Eye size={19} />}
-              </button>
             </div>
           </div>
 
           <button
             type="submit"
-            className="w-full rounded-xl bg-cyan-400 py-3.5 font-bold text-slate-950 transition hover:bg-cyan-300"
+            disabled={loading}
+            className="w-full rounded-xl bg-cyan-400 py-3.5 font-bold text-slate-950 hover:bg-cyan-300 disabled:opacity-60"
           >
-            Sign In
+            {loading ? "Signing in..." : "Sign In"}
           </button>
         </form>
 
         <p className="mt-7 text-center text-sm text-slate-400">
           Don't have an account?{" "}
-          <Link to="/register" className="font-semibold text-cyan-400 hover:text-cyan-300">
+          <Link to="/register" className="font-semibold text-cyan-400">
             Create account
           </Link>
         </p>
-
-        <Link
-          to="/"
-          className="mt-5 block text-center text-sm text-slate-500 hover:text-cyan-400"
-        >
-          ← Back to Home
-        </Link>
       </div>
     </div>
   );

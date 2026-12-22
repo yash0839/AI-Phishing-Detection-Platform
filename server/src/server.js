@@ -1,64 +1,39 @@
+
 require("dotenv").config();
 
 const express = require("express");
 const cors = require("cors");
 const helmet = require("helmet");
-const supabase = require("./config/supabase");
+const authRoutes = require("./routes/authRoutes");
+
+if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) {
+  throw new Error("JWT_SECRET must be at least 32 characters long.");
+}
 
 const app = express();
 
-// Security middleware
 app.use(helmet());
-
-// CORS middleware
-app.use(cors({
-    origin: "http://localhost:5173"
-}));
-
-// Body parser
+app.use(cors({ origin: "http://localhost:5173" }));
 app.use(express.json({ limit: "20kb" }));
 
-
-app.get("/",(req,res)=>{
-    res.json({
-        success: true,
-        message:"PhishGuard APL is runnig!"
-    })
-})
-
-
-// Health check API
-app.get("/api/health", async(req, res) => {
-   try{
-    const {error} = await supabase
-    .from("health_check")
-    .select("id")
-    .limit(1)
-
-    if(error && error.code !== "42P01"){
-        throw error;
-    }
-
-    res.json({
-        success: true,
-        api: "healthy",
-        database: error ? "cnnection, but health_check table is not created yet": "connected",
-    });
-   }catch (error){
-    console.error("database health check failed:", error.message);
-
-    res.status(500).json({
-        success: false,
-        api: "healthy",
-        database: " connection failed",
-        message: error.message,
-    })
-   }
+app.get("/", (req, res) => {
+  res.json({
+    success: true,
+    message: "PhishGuard API is running!",
+  });
 });
 
-// Start server
+app.get("/api/health", async (req, res) => {
+  res.json({
+    success: true,
+    api: "healthy",
+  });
+});
+
+app.use("/api/auth", authRoutes);
+
 const PORT = process.env.PORT || 5000;
 
 app.listen(PORT, () => {
-    console.log(`Server running at http://localhost:${PORT}`);
+  console.log(`Server running at http://localhost:${PORT}`);
 });
