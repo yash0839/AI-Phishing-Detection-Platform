@@ -5,6 +5,7 @@ import Home from "./pages/Home";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
 import Dashboard from "./pages/Dashboard";
+import Placeholder from "./pages/Placeholder";
 
 function HomeLayout() {
   return (
@@ -23,6 +24,9 @@ function App() {
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
         <Route path="/dashboard" element={<Dashboard />} />
+        <Route path="/scanner" element={<Placeholder />} />
+        <Route path="/history" element={<Placeholder />} />
+        <Route path="/settings" element={<Placeholder />} />
       </Routes>
     </BrowserRouter>
   );
