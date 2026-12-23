@@ -1,5 +1,17 @@
 import axios from "axios"
 
+const token = localStorage.getItem("token");
+
+const response = await axios.post(
+  "http://localhost:5000/api/scan/url",
+  { url },
+  {
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  }
+);
+
 const API = axios.create({
     baseURL: "http://localhost:5000/api",
     headers: {
