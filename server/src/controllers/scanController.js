@@ -1,30 +1,74 @@
+
 const scanUrl = require("../services/urlScanner");
 
-const scanWebsite = async (req,res)=>{
-    try{
-        const { url }= req.body;
+const {
+  scanWithVirusTotal,
+  getVirusTotalAnalysis,
+} = require("../services/virusTotalService");
 
-        if(!url || typeof url !== "string" || !url.trim()){
-            return res.status(400).json({
-                success: false,
-                message: "please provide a URL",
-            });
-        }
+const scanWebsite = async (req, res) => {
+  try {
+    const { url } = req.body;
 
-        const result = scanUrl(url.trim());
+    if (!url || typeof url !== "string" || !url.trim()) {
+      return res.status(400).json({
+        success: false,
+        message: "Please provide a URL.",
+      });
+    }
 
-         return res.status(200).json({
+    // Rule-based scanning
+    const ruleResult = scanUrl(url.trim());
+
+    // VirusTotal scanning
+    const virusTotalResult = await scanWithVirusTotal(ruleResult.url);
+
+    return res.status(200).json({
       success: true,
-      message: "URL scan completed.",
-      result,
+      message: "URL submitted for scanning.",
+      result: {
+        ruleBased: ruleResult,
+        virusTotal: virusTotalResult,
+      },
     });
   } catch (error) {
-    return res.status(400).json({
+    console.error("Scan error:", error.message);
+
+    return res.status(500).json({
       success: false,
       message: error.message || "Unable to scan URL.",
     });
   }
 };
 
-module.exports = { scanWebsite };
-    
+const getAnalysis = async (req, res) => {
+  try {
+    const { analysisId } = req.params;
+
+    if (!analysisId) {
+      return res.status(400).json({
+        success: false,
+        message: "Analysis ID is required.",
+      });
+    }
+
+    const result = await getVirusTotalAnalysis(analysisId);
+
+    return res.status(200).json({
+      success: true,
+      result,
+    });
+  } catch (error) {
+    console.error("Analysis error:", error.message);
+
+    return res.status(500).json({
+      success: false,
+      message: error.message || "Unable to retrieve analysis.",
+    });
+  }
+};
+
+module.exports = {
+  scanWebsite,
+  getAnalysis,
+};
