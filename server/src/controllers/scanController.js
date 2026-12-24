@@ -6,6 +6,34 @@ const {
   getVirusTotalAnalysis,
 } = require("../services/virusTotalService");
 
+const analyzeEmail = require("../services/emailAnalyzer");
+const scanEmail = async (req, res) => {
+  try {
+    const { message } = req.body;
+
+    if (!message || typeof message !== "string" || !message.trim()) {
+      return res.status(400).json({
+        success: false,
+        message: "Please provide an email or message.",
+      });
+    }
+
+    const result = analyzeEmail(message.trim());
+
+    return res.status(200).json({
+      success: true,
+      message: "Email analysis completed successfully.",
+      result,
+    });
+  } catch (error) {
+    return res.status(400).json({
+      success: false,
+      message: error.message || "Unable to analyze email.",
+    });
+  }
+};
+
+
 const scanWebsite = async (req, res) => {
   try {
     const { url } = req.body;
@@ -71,4 +99,5 @@ const getAnalysis = async (req, res) => {
 module.exports = {
   scanWebsite,
   getAnalysis,
+  scanEmail,
 };
