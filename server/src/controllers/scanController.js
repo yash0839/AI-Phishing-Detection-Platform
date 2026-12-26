@@ -1,5 +1,7 @@
 
 const scanUrl = require("../services/urlScanner");
+const { saveScanHistory } = require("../services/historyService");
+const analyzeEmail = require("../services/emailAnalyzer");
 
 const {
   scanWithVirusTotal,
@@ -17,18 +19,28 @@ const scanWebsite = async (req, res) => {
       });
     }
 
-    // Rule-based scanning
     const ruleResult = scanUrl(url.trim());
 
-    // VirusTotal scanning
     const virusTotalResult = await scanWithVirusTotal(ruleResult.url);
+
+    // Save scan history
+    const savedHistory = await saveScanHistory({
+      userId: req.user.userId,
+      scanType: "url",
+      inputText: ruleResult.url,
+      result: {
+        ...ruleResult,
+        virusTotal: virusTotalResult,
+      },
+    });
 
     return res.status(200).json({
       success: true,
-      message: "URL submitted for scanning.",
+      message: "URL submitted and scan history saved.",
       result: {
         ruleBased: ruleResult,
         virusTotal: virusTotalResult,
+        historyId: savedHistory.id,
       },
     });
   } catch (error) {
@@ -68,7 +80,45 @@ const getAnalysis = async (req, res) => {
   }
 };
 
+const scanEmail = async (req, res) => {
+  try {
+    const { message } = req.body;
+
+    if (!message || typeof message !== "string" || !message.trim()) {
+      return res.status(400).json({
+        success: false,
+        message: "Please provide an email or message.",
+      });
+    }
+
+    const result = analyzeEmail(message.trim());
+
+    // Save scan history
+    const savedHistory = await saveScanHistory({
+      userId: req.user.userId,
+      scanType: "email",
+      inputText: message.trim(),
+      result,
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: "Email analysis completed and history saved.",
+      result,
+      historyId: savedHistory.id,
+    });
+  } catch (error) {
+    console.error("Email scan error:", error.message);
+
+    return res.status(500).json({
+      success: false,
+      message: error.message || "Unable to analyze email.",
+    });
+  }
+};
+
 module.exports = {
   scanWebsite,
   getAnalysis,
+  scanEmail,
 };

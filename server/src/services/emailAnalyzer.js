@@ -118,4 +118,40 @@ function analyzeEmail(message) {
   };
 }
 
+const scanEmail = async (req, res) => {
+  try {
+    const { message } = req.body;
+
+    if (!message || typeof message !== "string" || !message.trim()) {
+      return res.status(400).json({
+        success: false,
+        message: "Please provide an email or message.",
+      });
+    }
+
+    const result = analyzeEmail(message.trim());
+
+    const savedHistory = await saveScanHistory({
+      userId: req.user.userId,
+      scanType: "email",
+      inputText: message.trim(),
+      result,
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: "Email analysis completed and history saved.",
+      result,
+      historyId: savedHistory.id,
+    });
+  } catch (error) {
+    console.error("Email scan error:", error.message);
+
+    return res.status(500).json({
+      success: false,
+      message: error.message || "Unable to analyze email.",
+    });
+  }
+};
+
 module.exports = analyzeEmail;
