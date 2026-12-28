@@ -46,7 +46,7 @@ const scanWebsite = async (req, res) => {
   } catch (error) {
     console.error("Scan error:", error.message);
 
-    return res.status(500).json({
+    return res.status(error.statusCode || 500).json({
       success: false,
       message: error.message || "Unable to scan URL.",
     });
@@ -80,24 +80,45 @@ const getAnalysis = async (req, res) => {
   }
 };
 
+
 const scanEmail = async (req, res) => {
   try {
-    const { message } = req.body;
+    const { message } = req.body || {};
 
-    if (!message || typeof message !== "string" || !message.trim()) {
+    // 1. Check empty input
+    if (typeof message !== "string" || !message.trim()) {
       return res.status(400).json({
         success: false,
         message: "Please provide an email or message.",
       });
     }
 
-    const result = analyzeEmail(message.trim());
+    const cleanMessage = message.trim();
 
-    // Save scan history
+    // 2. Check minimum length
+    if (cleanMessage.length < 10) {
+      return res.status(400).json({
+        success: false,
+        message: "Message must contain at least 10 characters.",
+      });
+    }
+
+    // 3. Check maximum length
+    if (cleanMessage.length > 10000) {
+      return res.status(400).json({
+        success: false,
+        message: "Message must not exceed 10000 characters.",
+      });
+    }
+
+    // 4. Analyze email
+    const result = analyzeEmail(cleanMessage);
+
+    // 5. Save scan history
     const savedHistory = await saveScanHistory({
       userId: req.user.userId,
       scanType: "email",
-      inputText: message.trim(),
+      inputText: cleanMessage,
       result,
     });
 
@@ -110,12 +131,13 @@ const scanEmail = async (req, res) => {
   } catch (error) {
     console.error("Email scan error:", error.message);
 
-    return res.status(500).json({
+    return res.status(error.statusCode || 500).json({
       success: false,
       message: error.message || "Unable to analyze email.",
     });
   }
 };
+
 
 module.exports = {
   scanWebsite,

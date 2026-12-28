@@ -18,28 +18,54 @@ function Login() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setError("");
+  
+const handleSubmit = async (e) => {
+  e.preventDefault();
+  setError("");
 
-    try {
-      setLoading(true);
+  const cleanEmail = form.email.trim().toLowerCase();
 
-      const result = await loginUser(form);
+  if (!cleanEmail) {
+    setError("Email address is required.");
+    return;
+  }
 
-      localStorage.setItem("token", result.token);
-      localStorage.setItem("user", JSON.stringify(result.user));
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+    setError("Please enter a valid email address.");
+    return;
+  }
 
+  if (!form.password) {
+    setError("Password is required.");
+    return;
+  }
+
+  try {
+    setLoading(true);
+
+    const result = await loginUser({
+      email: cleanEmail,
+      password: form.password,
+    });
+
+    localStorage.setItem("token", result.token);
+    localStorage.setItem("user", JSON.stringify(result.user));
+
+    if (result.user.role === "admin") {
+      navigate("/admin");
+    } else {
       navigate("/dashboard");
-    } catch (err) {
-      setError(
-        err.response?.data?.message ||
-        "Login failed. Please check your details."
-      );
-    } finally {
-      setLoading(false);
     }
-  };
+  } catch (err) {
+    setError(
+      err.response?.data?.message ||
+        "Login failed. Please check your details."
+    );
+  } finally {
+    setLoading(false);
+  }
+};
+
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-slate-950 px-5 py-12 text-white">
@@ -70,9 +96,10 @@ function Login() {
               Email address
             </label>
             <div className="flex items-center gap-3 rounded-xl border border-slate-700 bg-slate-950 px-4">
-              <Mail size={19} className="text-slate-500" />
+              <Mail size={19}  className="text-slate-500" />
               <input
                 type="email"
+                autoComplete="email"
                 required
                 placeholder="you@example.com"
                 value={form.email}
@@ -93,6 +120,8 @@ function Login() {
               <input
                 type="password"
                 required
+                autoComplete="current-password"
+minLength={8}
                 placeholder="Enter your password"
                 value={form.password}
                 onChange={(e) =>
